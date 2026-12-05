@@ -1,6 +1,6 @@
 cask "presenton" do
   version "0.9.12-beta"
-  sha256 "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  sha256 "82fbc4415186bf044fb4f5a0e2dcee60f12c7bfd23f9639cc6a1b2bb3ccba18e"
   
   url "https://github.com/presenton/presenton/releases/download/electron-v#{version}/Presenton-#{version}.dmg"
   name "Presenton"
