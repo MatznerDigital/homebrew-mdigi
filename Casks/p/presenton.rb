@@ -1,5 +1,5 @@
 cask "presenton" do
-  version "0.9.11-beta"
+  version "0.9.12-beta"
   sha256 :no_check
 
   #url "https://download.presenton.ai/#{version}/Presenton-#{version}.dmg"
