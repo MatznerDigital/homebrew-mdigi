@@ -3,7 +3,7 @@ name: Update Presenton Cask
 on:
   schedule:
     # Läuft jeden Tag um 06:00 Uhr UTC
-    # - cron: '0 6 * * *'
+    - cron: '0 6 * * *'
   # Ermöglicht manuelles Starten über den "Actions"-Tab auf GitHub
   workflow_dispatch:
 
@@ -18,13 +18,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Auf neue Version prüfen & Cask aktualisieren
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          CASK_FILE="Casks/p/presenton.rb"
+
           # Aktuelle Version aus der Cask-Datei auslesen
-          CURRENT_VERSION=$(grep -E '^\s*version "' Casks/p/presenton.rb | sed -E 's/.*"([^"]+)".*/\1/')
+          CURRENT_VERSION=$(grep -E '^\s*version "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
           echo "Aktuelle Cask-Version: $CURRENT_VERSION"
 
           # Neuestes Release von Presenton über GitHub API abrufen
-          RELEASE_JSON=$(curl -s https://github.com)
+          RELEASE_JSON=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://github.com)
           LATEST_TAG=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
 
           # Entfernt das Präfix "electron-v" oder "v", falls vorhanden
@@ -61,7 +65,7 @@ jobs:
           echo "Neuer Intel SHA256: $INTEL_SHA"
 
           # Cask-Datei aktualisieren
-          sed -i "s/version \"${CURRENT_VERSION}\"/version \"${LATEST_VERSION}\"/" Casks/p/presenton.rb
+          sed -i "s/version \"${CURRENT_VERSION}\"/version \"${LATEST_VERSION}\"/" "$CASK_FILE"
           
           # Ersetzt die alten SHA256-Werte (erster Treffer = on_arm, zweiter Treffer = on_intel)
           awk -v arm="$ARM_SHA" -v intel="$INTEL_SHA" '
@@ -71,18 +75,18 @@ jobs:
               if (count == 2) sub(/sha256 "[^"]+"/, "sha256 \"" intel "\"")
             }
             { print }
-          ' Casks/p/presenton.rb > Casks/p/presenton.rb.tmp && mv Casks/p/presenton.rb.tmp Casks/p/presenton.rb
+          ' "$CASK_FILE" > "${CASK_FILE}.tmp" && mv "${CASK_FILE}.tmp" "$CASK_FILE"
 
           rm -f arm.dmg intel.dmg
 
       - name: Änderungen committen und pushen
         run: |
-          git config --local user.email "github-actions[bot]@://github.com"
+          CASK_FILE="Casks/p/presenton.rb"
+          git config --local user.email "41898282+github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add Casks/presenton.rb
+          git add "$CASK_FILE"
           if ! git diff --staged --quiet; then
-            LATEST_VERSION=$(grep -E '^\s*version "' Casks/p/presenton.rb | sed -E 's/.*"([^"]+)".*/\1/')
+            LATEST_VERSION=$(grep -E '^\s*version "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
             git commit -m "Update presenton to ${LATEST_VERSION}"
             git push
           fi
-
