@@ -14,43 +14,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Repository auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Auf neue Version prüfen & Cask aktualisieren
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           CASK_FILE="Casks/p/presenton.rb"
-          REPO="presenton/presenton" # <-- Falls das Repo anders heißt, hier anpassen!
+          REPO="presenton/presenton"
 
           # Aktuelle Version aus der Cask-Datei auslesen
           CURRENT_VERSION=$(grep -E '^\s*version "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
           echo "Aktuelle Cask-Version: $CURRENT_VERSION"
 
-          # Neuestes Release (inkl. Pre-Releases/Beta) über GitHub CLI abrufen
-          LATEST_TAG=$(gh api "repos/${REPO}/releases" --jq '.[0].tag_name')
+          # Neuestes Release mit .dmg-Datei abrufen
+          RELEASE_ASSET=$(gh api "repos/${REPO}/releases" \
+            --jq '[.[] | .assets[]? | select(.name | endswith(".dmg"))][0]')
 
-          if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" == "null" ]; then
-            echo "Fehler: Konnte kein Release für $REPO finden."
+          DMG_URL=$(echo "$RELEASE_ASSET" | jq -r '.browser_download_url')
+          DMG_NAME=$(echo "$RELEASE_ASSET" | jq -r '.name')
+
+          if [ -z "$DMG_URL" ] || [ "$DMG_URL" == "null" ]; then
+            echo "Fehler: Konnte keine .dmg-Datei in den Releases finden."
             exit 1
           fi
 
-          # Entfernt das Präfix "electron-v" oder "v", falls vorhanden
-          LATEST_VERSION=$(echo "$LATEST_TAG" | sed -E 's/^(electron-)?v//')
-          echo "Neueste GitHub-Version: $LATEST_VERSION"
+          # Version aus dem Dateinamen extrahieren (z. B. Presenton-0.9.12-beta.dmg -> 0.9.12-beta)
+          LATEST_VERSION=$(echo "$DMG_NAME" | sed -E 's/^Presenton-v?//; s/\.dmg$//')
+          echo "Neueste Version: $LATEST_VERSION"
+          echo "Download-URL: $DMG_URL"
 
           if [ "$CURRENT_VERSION" == "$LATEST_VERSION" ]; then
             echo "Cask ist bereits auf dem neuesten Stand."
             exit 0
-          fi
-
-          # Prüfen, ob die neue DMG-Datei unter download.presenton.ai erreichbar ist
-          DMG_URL="https://presenton.ai{LATEST_VERSION}/Presenton-${LATEST_VERSION}.dmg"
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -I -L "$DMG_URL")
-
-          if [ "$HTTP_STATUS" != "200" ]; then
-            echo "DMG-Datei noch nicht verfügbar (HTTP $HTTP_STATUS): $DMG_URL"
-            exit 1
           fi
 
           # Version in der Cask-Datei aktualisieren
