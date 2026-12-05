@@ -16,16 +16,19 @@ jobs:
       - name: Repository auschecken
         uses: actions/checkout@v5
 
-      - name: Auf neue Version prüfen & Cask aktualisieren
+      - name: Auf neue Version prüfen, SHA256 berechnen & Cask aktualisieren
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           CASK_FILE="Casks/p/presenton.rb"
           REPO="presenton/presenton"
+          DUMMY_SHA="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
-          # Aktuelle Version aus der Cask-Datei auslesen
+          # Aktuelle Version und SHA256 aus der Cask-Datei auslesen
           CURRENT_VERSION=$(grep -E '^\s*version "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
+          CURRENT_SHA=$(grep -E '^\s*sha256 "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
           echo "Aktuelle Cask-Version: $CURRENT_VERSION"
+          echo "Aktueller SHA256: $CURRENT_SHA"
 
           # Neuestes Release mit .dmg-Datei abrufen
           RELEASE_ASSET=$(gh api "repos/${REPO}/releases" \
@@ -39,18 +42,33 @@ jobs:
             exit 1
           fi
 
-          # Version aus dem Dateinamen extrahieren (z. B. Presenton-0.9.12-beta.dmg -> 0.9.12-beta)
+          # Version aus dem Dateinamen extrahieren
           LATEST_VERSION=$(echo "$DMG_NAME" | sed -E 's/^Presenton-v?//; s/\.dmg$//')
           echo "Neueste Version: $LATEST_VERSION"
-          echo "Download-URL: $DMG_URL"
 
-          if [ "$CURRENT_VERSION" == "$LATEST_VERSION" ]; then
-            echo "Cask ist bereits auf dem neuesten Stand."
+          # Nur abbrechen, wenn Version aktuell UND kein Dummy-Hash mehr gesetzt ist
+          if [ "$CURRENT_VERSION" == "$LATEST_VERSION" ] && [ "$CURRENT_SHA" != "$DUMMY_SHA" ]; then
+            echo "Cask und SHA256 sind bereits auf dem neuesten Stand."
             exit 0
           fi
 
-          # Version in der Cask-Datei aktualisieren
-          sed -i "s/version \"${CURRENT_VERSION}\"/version \"${LATEST_VERSION}\"/" "$CASK_FILE"
+          echo "Lade DMG-Datei für SHA256-Berechnung herunter..."
+          curl -sL "$DMG_URL" -o presenton.dmg
+
+          # Sicherheitsprüfung: Datei muss größer als 5 MB sein (kein 404-HTML)
+          FILE_SIZE=$(stat -c%s "presenton.dmg")
+          if [ "$FILE_SIZE" -lt 5000000 ]; then
+            echo "Fehler: Heruntergeladene Datei ist zu klein ($FILE_SIZE Bytes)."
+            exit 1
+          fi
+
+          NEW_SHA=$(sha256sum presenton.dmg | awk '{print $1}')
+          echo "Berechneter SHA256: $NEW_SHA"
+          rm -f presenton.dmg
+
+          # Version und SHA256 in der Cask-Datei aktualisieren
+          sed -i -E "s/^(\s*version \")[^\"]+(\")/\1${LATEST_VERSION}\2/" "$CASK_FILE"
+          sed -i -E "s/^(\s*sha256 \")[^\"]+(\")/\1${NEW_SHA}\2/" "$CASK_FILE"
 
       - name: Änderungen committen und pushen
         run: |
