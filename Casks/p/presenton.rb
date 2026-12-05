@@ -13,8 +13,7 @@ cask "presenton" do
     regex(/electron-v?(\d+(?:\.\d+)+(?:-[a-z0-9]+)?)/i)
   end
      
-  app "Presenton.app"
-    quarantine: false
+  app "Presenton.app", quarantine: false
    
   zap trash: [
     "~/Library/Application Support/Presenton",
