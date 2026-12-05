@@ -16,6 +16,12 @@ cask "presenton" do
   depends_on :macos
 
   app "Presenton.app"
+  
+  livecheck do
+    url "https://github.com"
+    regex(/electron-v?(\d+(?:\.\d+)+(?:-[a-z0-9]+)?)/i)
+    strategy :github_releases
+  end
 
   zap trash: [
     "~/Library/Application Support/Presenton",
