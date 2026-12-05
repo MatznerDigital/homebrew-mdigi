@@ -14,13 +14,8 @@ cask "presenton" do
   end
      
   app "Presenton.app"
-  
-  postflight_steps do
-    system_command "/usr/bin/xattr",
-                   args: ["-cr", "#{appdir}/Presenton.app"],
-                   sudo: false
-  end
-     
+    quarantine: false
+   
   zap trash: [
     "~/Library/Application Support/Presenton",
     "~/Library/Preferences/ai.presenton.app.plist",
