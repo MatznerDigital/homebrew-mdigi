@@ -3,8 +3,7 @@ cask "presenton" do
   sha256 :no_check
 
   #url "https://download.presenton.ai/#{version}/Presenton-#{version}.dmg"
-  url "https://github.com{version}/Presenton-#{version}.dmg",
-      verified: "https://github.com"
+  url "https://github.com{version}/Presenton-#{version}.dmg"
   name "Presenton"
   desc "AI presentation generator"
   homepage "https://presenton.ai/"
