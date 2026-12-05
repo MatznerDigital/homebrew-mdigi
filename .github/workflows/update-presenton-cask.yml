@@ -21,23 +21,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           CASK_FILE="Casks/p/presenton.rb"
+          REPO="presenton/presenton" # <-- Falls das Repo anders heißt, hier anpassen!
 
           # Aktuelle Version aus der Cask-Datei auslesen
           CURRENT_VERSION=$(grep -E '^\s*version "' "$CASK_FILE" | sed -E 's/.*"([^"]+)".*/\1/')
           echo "Aktuelle Cask-Version: $CURRENT_VERSION"
 
-          # Neuestes Release von Presenton über GitHub API abrufen
-          RELEASE_JSON=$(curl -s -H "Authorization: Bearer $GH_TOKEN" https://github.com)
-          LATEST_TAG=$(echo "$RELEASE_JSON" | jq -r '.tag_name')
+          # Neuestes Release (inkl. Pre-Releases/Beta) über GitHub CLI abrufen
+          LATEST_TAG=$(gh api "repos/${REPO}/releases" --jq '.[0].tag_name')
+
+          if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" == "null" ]; then
+            echo "Fehler: Konnte kein Release für $REPO finden."
+            exit 1
+          fi
 
           # Entfernt das Präfix "electron-v" oder "v", falls vorhanden
           LATEST_VERSION=$(echo "$LATEST_TAG" | sed -E 's/^(electron-)?v//')
           echo "Neueste GitHub-Version: $LATEST_VERSION"
-
-          if [ -z "$LATEST_VERSION" ] || [ "$LATEST_VERSION" == "null" ]; then
-            echo "Konnte neueste Version nicht ermitteln."
-            exit 1
-          fi
 
           if [ "$CURRENT_VERSION" == "$LATEST_VERSION" ]; then
             echo "Cask ist bereits auf dem neuesten Stand."
