@@ -4,7 +4,6 @@ on:
   schedule:
     # Läuft jeden Tag um 06:00 Uhr UTC
     - cron: '0 6 * * *'
-  # Ermöglicht manuelles Starten über den "Actions"-Tab auf GitHub
   workflow_dispatch:
 
 permissions:
@@ -45,39 +44,17 @@ jobs:
             exit 0
           fi
 
-          echo "Neue Version gefunden! Lade Dateien für SHA256-Berechnung herunter..."
-          ARM_URL="https://github.com{LATEST_TAG}/Presenton-${LATEST_VERSION}-arm64.dmg"
-          INTEL_URL="https://github.com{LATEST_TAG}/Presenton-${LATEST_VERSION}-x64.dmg"
+          # Prüfen, ob die neue DMG-Datei unter download.presenton.ai erreichbar ist
+          DMG_URL="https://presenton.ai{LATEST_VERSION}/Presenton-${LATEST_VERSION}.dmg"
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -I -L "$DMG_URL")
 
-          curl -sL "$ARM_URL" -o arm.dmg
-          curl -sL "$INTEL_URL" -o intel.dmg
-
-          # Prüfen, ob Downloads gültige Dateien sind (größer als 1 MB)
-          if [ $(stat -c%s "arm.dmg") -lt 1000000 ] || [ $(stat -c%s "intel.dmg") -lt 1000000 ]; then
-            echo "Fehler beim Herunterladen der DMG-Dateien. URL-Struktur prüfen!"
+          if [ "$HTTP_STATUS" != "200" ]; then
+            echo "DMG-Datei noch nicht verfügbar (HTTP $HTTP_STATUS): $DMG_URL"
             exit 1
           fi
 
-          ARM_SHA=$(sha256sum arm.dmg | awk '{print $1}')
-          INTEL_SHA=$(sha256sum intel.dmg | awk '{print $1}')
-
-          echo "Neuer ARM64 SHA256: $ARM_SHA"
-          echo "Neuer Intel SHA256: $INTEL_SHA"
-
-          # Cask-Datei aktualisieren
+          # Version in der Cask-Datei aktualisieren
           sed -i "s/version \"${CURRENT_VERSION}\"/version \"${LATEST_VERSION}\"/" "$CASK_FILE"
-          
-          # Ersetzt die alten SHA256-Werte (erster Treffer = on_arm, zweiter Treffer = on_intel)
-          awk -v arm="$ARM_SHA" -v intel="$INTEL_SHA" '
-            /sha256 "/ {
-              count++
-              if (count == 1) sub(/sha256 "[^"]+"/, "sha256 \"" arm "\"")
-              if (count == 2) sub(/sha256 "[^"]+"/, "sha256 \"" intel "\"")
-            }
-            { print }
-          ' "$CASK_FILE" > "${CASK_FILE}.tmp" && mv "${CASK_FILE}.tmp" "$CASK_FILE"
-
-          rm -f arm.dmg intel.dmg
 
       - name: Änderungen committen und pushen
         run: |
