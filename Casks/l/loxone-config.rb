@@ -1,6 +1,6 @@
 cask "loxone-config" do
   version "17.04.12.21"
-  sha256 "HIER_DEN_ERMITTELTEN_SHA256_HASH_EINFUEGEN"
+  sha256 "087cf689d817c9403f00f94777b0e37b7885d84e7d2bcb4ed1976a2d0894ca5d"
 
   url "https://updatefiles.loxone.com/LoxConfig/macos/LoxoneConfig_#{version.no_dots}.dmg"
   name "Loxone Config"
