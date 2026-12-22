@@ -7,7 +7,7 @@ cask "loxone-config" do
   desc "Konfigurationssoftware für Loxone Smart Home & Gebäudeautomation"
   homepage "https://www.loxone.com/"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Loxone Config.app"
 
