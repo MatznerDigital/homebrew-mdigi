@@ -7,6 +7,8 @@ cask "loxone-config" do
   desc "Konfigurationssoftware für Loxone Smart Home & Gebäudeautomation"
   homepage "https://www.loxone.com/"
 
+  depends_on macos: ">= :sonoma"
+
   app "Loxone Config.app"
 
   zap trash: [
@@ -14,4 +16,10 @@ cask "loxone-config" do
     "~/Library/Preferences/com.loxone.LoxoneConfig.plist",
     "~/Library/Saved Application State/com.loxone.LoxoneConfig.savedState",
   ]
+
+  caveats <<~EOS
+  Systemvoraussetzungen:
+  - macOS 14.4 oder höher
+  - GPU mit Unterstützung für OpenGL 4.5 / DirectX 11 (bzw. Apple Silicon / Metal-kompatible Grafik)
+  EOS
 end
