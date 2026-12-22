@@ -6,6 +6,7 @@ cask "chromium" do
 
   url "https://appspot.com{arch}?type=snapshots",
       verified: "https://appspot.com"
+
   name "Chromium"
   desc "Free and open-source web browser"
   homepage "https://chromium.org"
