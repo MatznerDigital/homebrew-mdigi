@@ -4,11 +4,11 @@ cask "chromium" do
   version :latest
   sha256 :no_check
 
-  url "https://download-chromium.appspot.com/dl/#{arch}?type=snapshots",
-      verified: "download-chromium.appspot.com/dl/"
+  url "https://appspot.com{arch}?type=snapshots",
+      verified: "https://appspot.com"
   name "Chromium"
   desc "Free and open-source web browser"
-  homepage "https://www.chromium.org/Home"
+  homepage "https://chromium.org"
 
   conflicts_with cask: "ungoogled-chromium"
   depends_on macos: :monterey
@@ -21,7 +21,6 @@ cask "chromium" do
   preflight do
     File.write shimscript, <<~EOS
       #!/bin/sh
-      xattr -dr com.apple.quarantine "#{appdir}/Chromium.app" 2>/dev/null
       exec "#{appdir}/Chromium.app/Contents/MacOS/Chromium" "$@"
     EOS
   end

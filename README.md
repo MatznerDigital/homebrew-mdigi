@@ -17,7 +17,7 @@ Or, in a `brew bundle` `Brewfile`:
 brew tap "matznerdigital/homebrew-mdigi"
 brew trust "matznerdigital/homebrew-mdigi"   # Homebrew 6.x requires trusting non-official taps
 brew update
-brew install --cask matznerdigital/mdigi/
+brew install --cask --no-quarantine matznerdigital/mdigi/
 ```
 
 Clear the quarantine attribute manually only if you trust the source and need to unblock a specific app:
@@ -28,14 +28,14 @@ xattr -dr com.apple.quarantine /Applications/Example.app
 ### Presenton
 
 ```bash
-brew install --cask matznerdigital/mdigi/presenton
+brew install --cask --no-quarantine matznerdigital/mdigi/presenton
 ```
 
 Clear the quarantine attribute manually only if you trust the source and need to unblock a specific app:
 ```bash
 xattr -dr com.apple.quarantine /Applications/Presenton.app
 ```
-
+or  --no-quarantine 
 ## Aktualisieren
 
 Alle installierten Casks auf den neuesten Stand bringen:
