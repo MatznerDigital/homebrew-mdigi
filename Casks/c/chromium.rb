@@ -4,7 +4,7 @@ cask "chromium" do
   version :latest
   sha256 :no_check
 
-  url "https://appspot.com{arch}?type=snapshots",
+  url "https://" "https://appspot.com#{arch}?type=snapshots",
       verified: "https://appspot.com"
   name "Chromium"
   desc "Free and open-source web browser"
